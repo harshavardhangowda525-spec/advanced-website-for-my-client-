@@ -10,7 +10,21 @@ import { useLenis } from "@/components/ui/SmoothScroll";
 import { btnGlass, btnPrimary } from "@/components/ui/Magnetic";
 
 const N = treatments.length;
-const STEP = 360 / N;
+
+const flyVariants = {
+  enter: (d: number) => ({ opacity: 0, x: d * 260, z: -420, rotateY: d * -40, rotateZ: d * 6 }),
+  center: { opacity: 1, x: 0, y: 0, z: 0, rotateY: 0, rotateZ: 0 },
+  leave: (d: number) => ({ opacity: 0, x: d * -300, y: -60, z: -300, rotateY: d * 45, rotateZ: d * -10 }),
+};
+
+/** Background cards that drift around the hero card, like loose prints on a table. */
+const debris = [
+  { x: "20%", y: "6%", w: 190, r: -14, spin: 3, speed: 1, off: 1, o: 0.75, blur: 0, dur: 7 },
+  { x: "64%", y: "4%", w: 150, r: 10, spin: -4, speed: 2, off: 2, o: 0.5, blur: 1.5, dur: 9 },
+  { x: "17%", y: "72%", w: 220, r: 9, spin: -2, speed: 1, off: 3, o: 0.6, blur: 0.8, dur: 8 },
+  { x: "58%", y: "80%", w: 170, r: -8, spin: 5, speed: 2, off: 4, o: 0.7, blur: 0, dur: 10 },
+  { x: "36%", y: "-4%", w: 120, r: 22, spin: 6, speed: 1, off: 5, o: 0.3, blur: 3, dur: 11 },
+];
 
 function Status({ t }: { t: Treatment }) {
   return t.confirmed ? (
@@ -29,6 +43,14 @@ export function TreatmentCarousel() {
   const [pinned, setPinned] = useState(false);
   const lenis = useLenis();
   const drag = useRef<{ x: number; id: number } | null>(null);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const dirRef = useRef(1);
+  const prevI = useRef(0);
+  if (prevI.current !== i) {
+    const fwd = (i - prevI.current + N) % N;
+    dirRef.current = fwd <= N / 2 ? 1 : -1;
+    prevI.current = i;
+  }
 
   useEffect(() => {
     const el = section.current!;
@@ -83,33 +105,71 @@ export function TreatmentCarousel() {
       onKeyDown={onKey}
       className="relative min-h-[100svh] overflow-hidden bg-[radial-gradient(ellipse_at_55%_55%,#16191d_0,#08090b_65%)] py-24 md:h-[100svh] md:py-0"
     >
-      <div className="px-6 md:absolute md:left-12 md:top-28 md:px-0">
+      <div className="px-6 md:absolute md:left-12 md:top-24 md:px-0">
         <p className="eyebrow">Chapter 04 · Treatments</p>
-        <h2 id="treatments-title" tabIndex={-1} className="mt-4 font-serif text-[clamp(44px,4vw,64px)] leading-none">
-          Care, <i className="text-platinum">in focus.</i>
+        <h2 id="treatments-title" tabIndex={-1} className="mt-4 font-serif text-[clamp(44px,4vw,64px)] leading-none md:text-[15px] md:font-sans md:uppercase md:tracking-[.3em] md:text-silver">
+          Care, <i className="text-platinum md:not-italic">in focus.</i>
         </h2>
       </div>
 
-      {/* Vertical index */}
-      <nav aria-label="Treatment index" className="absolute left-12 top-1/2 hidden -translate-y-1/2 flex-col md:flex">
+      {/* Ruler index (desktop) */}
+      <nav aria-label="Treatment index" className="absolute left-12 top-1/2 z-20 hidden -translate-y-1/2 flex-col md:flex">
         {treatments.map((t, k) => (
-          <button
-            key={t.slug}
-            type="button"
-            onClick={() => go(k)}
-            aria-current={k === i ? "true" : undefined}
-            className={`flex min-h-9 items-center gap-3 text-left text-[13px] transition-colors ${k === i ? "text-pearl" : "text-[#7d838b] hover:text-platinum"}`}
-          >
-            <span className={`h-px bg-current transition-all duration-500 ${k === i ? "w-9" : "w-3.5"}`} />
-            {String(k + 1).padStart(2, "0")} {t.title}
-          </button>
+          <div key={t.slug} className="flex flex-col">
+            <button
+              type="button"
+              onClick={() => go(k)}
+              aria-current={k === i ? "true" : undefined}
+              className={`group flex min-h-7 items-center gap-3 text-left text-[11px] uppercase tracking-[.18em] transition-colors ${k === i ? "text-[#e8b07a]" : "text-[#6f757d] hover:text-platinum"}`}
+            >
+              <span className={`h-[2px] bg-current transition-all duration-500 ${k === i ? "w-7" : "w-4 group-hover:w-5"}`} />
+              {t.short}
+            </button>
+            {k < N - 1 && (
+              <span aria-hidden="true" className="ml-0 flex flex-col gap-[5px] py-1.5">
+                {[0, 1, 2].map((x) => (
+                  <span key={x} className="block h-px w-2 bg-pearl/20" />
+                ))}
+              </span>
+            )}
+          </div>
         ))}
       </nav>
 
-      {/* 3D wheel (desktop) */}
+      {/* Floating debris cards (desktop) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden md:block">
+        {debris.map((d, k) => {
+          const t = treatments[(i + d.off) % N];
+          return (
+            <div
+              key={k}
+              className="absolute overflow-hidden border border-pearl/10 shadow-[0_30px_80px_rgba(0,0,0,.6)] transition-all duration-[1400ms] ease-[cubic-bezier(.16,1,.3,1)]"
+              style={{
+                left: d.x,
+                top: d.y,
+                width: d.w,
+                height: d.w * 0.66,
+                transform: `translate3d(0, ${((i * d.speed) % 3) * 24 - 24}px, 0) rotate(${d.r + i * d.spin}deg)`,
+                opacity: d.o,
+                filter: d.blur ? `blur(${d.blur}px)` : undefined,
+                animation: `float ${d.dur}s ease-in-out ${k * -1.7}s infinite alternate`,
+              }}
+            >
+              <Image src={img(t.media)} alt="" fill sizes="240px" className="grade-strong object-cover" />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Hero card (desktop) */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 hidden [perspective:1500px] [perspective-origin:50%_40%] md:block"
+        className="absolute inset-0 hidden [perspective:1400px] md:block"
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setTilt({ x: ((e.clientX - r.left) / r.width - 0.5) * 2, y: ((e.clientY - r.top) / r.height - 0.5) * 2 });
+        }}
+        onPointerLeave={() => setTilt({ x: 0, y: 0 })}
         onPointerDown={(e) => (drag.current = { x: e.clientX, id: i })}
         onPointerUp={(e) => {
           if (!drag.current) return;
@@ -119,38 +179,33 @@ export function TreatmentCarousel() {
         }}
       >
         <div
-          className="absolute left-[52%] top-[44%] [transform-style:preserve-3d] transition-transform duration-[1100ms] ease-[cubic-bezier(.16,1,.3,1)]"
-          style={{ transform: `translateZ(-620px) rotateX(-5deg) rotateY(${-i * STEP}deg)` }}
+          className="absolute left-[44%] top-1/2 h-[min(30vw,360px)] w-[min(40vw,520px)] [transform-style:preserve-3d] transition-transform duration-500 ease-out"
+          style={{ transform: `translate(-50%,-50%) rotateY(${tilt.x * 10 - 8}deg) rotateX(${-tilt.y * 8 + 4}deg)` }}
         >
-          {treatments.map((t, k) => {
-            const d = Math.min((k - i + N) % N, (i - k + N) % N);
-            const on = k === i;
-            return (
-              <button
-                key={t.slug}
-                type="button"
-                tabIndex={-1}
-                onClick={() => (on ? setOpen(t) : go(k))}
-                className="absolute -ml-[150px] -mt-[205px] h-[410px] w-[300px] overflow-hidden border text-left transition-[opacity,border-color,box-shadow] duration-700"
-                style={{
-                  transform: `rotateY(${k * STEP}deg) translateZ(620px)`,
-                  opacity: on ? 1 : d === 1 ? 0.55 : d === 2 ? 0.22 : 0.08,
-                  borderColor: on ? "rgba(242,240,235,.6)" : "rgba(242,240,235,.12)",
-                  boxShadow: on ? "0 40px 120px rgba(0,0,0,.7), 0 0 80px rgba(169,196,214,.16)" : "none",
-                }}
-              >
-                <Image src={img(t.media)} alt="" fill sizes="300px" className={`object-cover transition-[filter] duration-700 ${on ? "grade" : "grade-strong"}`} />
-                <span className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/20 to-transparent" />
-                <span className="absolute left-5 top-5 text-[11px] uppercase tracking-[.24em] text-platinum">{String(k + 1).padStart(2, "0")}</span>
-                <span className={`absolute inset-x-5 bottom-5 font-serif text-[32px] leading-[1.02] transition-opacity duration-500 ${d === 0 ? "opacity-100" : "opacity-0"}`}>{t.title}</span>
-              </button>
-            );
-          })}
+          <AnimatePresence initial={false} custom={dirRef.current}>
+            <motion.button
+              key={cur.slug}
+              type="button"
+              tabIndex={-1}
+              onClick={() => setOpen(cur)}
+              custom={dirRef.current}
+              variants={flyVariants}
+              initial="enter"
+              animate="center"
+              exit="leave"
+              transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute inset-0 overflow-hidden rounded-[6px] border border-pearl/30 bg-graphite shadow-[0_50px_140px_rgba(0,0,0,.75),0_0_90px_rgba(169,196,214,.12)]"
+            >
+              <Image src={img(cur.media)} alt="" fill sizes="560px" className="grade object-cover" />
+              <span className="absolute inset-0 bg-[linear-gradient(120deg,rgba(255,255,255,.14),transparent_35%,transparent_70%,rgba(0,0,0,.35))]" />
+              <span className="absolute left-5 top-4 text-[11px] uppercase tracking-[.24em] text-pearl/90">{cur.short}</span>
+            </motion.button>
+          </AnimatePresence>
         </div>
       </div>
 
       {/* Active treatment copy (desktop) */}
-      <div className="absolute bottom-14 right-12 z-20 hidden w-[440px] md:block before:pointer-events-none before:absolute before:-inset-x-16 before:-inset-y-12 before:-z-10 before:bg-[radial-gradient(closest-side,rgba(8,9,11,.92),rgba(8,9,11,.6)_60%,transparent)]" aria-live="polite">
+      <div className="absolute right-12 top-1/2 z-20 hidden w-[min(34vw,440px)] -translate-y-1/2 md:block" aria-live="polite">
         <AnimatePresence mode="wait">
           <motion.div
             key={cur.slug}
@@ -159,12 +214,15 @@ export function TreatmentCarousel() {
             exit={{ opacity: 0, y: -16, filter: "blur(6px)" }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           >
-            <Status t={cur} />
-            <h3 className="mt-3 font-serif text-[56px] leading-none">{cur.title}</h3>
+            <p className="text-xs tracking-[.2em] text-silver">
+              {String(i + 1).padStart(2, "0")} / {String(N).padStart(2, "0")}
+            </p>
+            <h3 className="mt-3 font-serif text-[clamp(44px,4.4vw,68px)] leading-[.95]">{cur.title}</h3>
+            <div className="mt-4"><Status t={cur} /></div>
             <p className="mt-4 text-[15px] leading-relaxed text-platinum">{cur.summary}</p>
           </motion.div>
         </AnimatePresence>
-        <div className="mt-6 flex items-center gap-2.5">
+        <div className="mt-7 flex items-center gap-2.5">
           <button type="button" onClick={() => setOpen(cur)} className={btnPrimary}>
             Explore treatment
           </button>
@@ -174,11 +232,8 @@ export function TreatmentCarousel() {
           <button type="button" onClick={() => go(i + 1)} aria-label="Next treatment" className="glass h-[52px] w-[52px] rounded-full">
             →
           </button>
-          <span className="ml-2 text-xs text-silver">
-            {String(i + 1).padStart(2, "0")} / {String(N).padStart(2, "0")}
-          </span>
         </div>
-        {pinned && <p className="mt-5 text-xs text-silver">Scroll, drag, or use the arrow keys to rotate.</p>}
+        {pinned && <p className="mt-5 text-xs text-silver">Scroll, drag, or use the arrow keys.</p>}
       </div>
 
       {/* Mobile: swipeable cards */}

@@ -9,38 +9,53 @@ import type { Quality } from "@/lib/motion";
 function Rig() {
   useFrame((state) => {
     const { pointer, camera } = state;
-    camera.position.x += (pointer.x * 0.8 - camera.position.x) * 0.04;
-    camera.position.y += (2.2 + pointer.y * 0.4 - camera.position.y) * 0.04;
-    camera.lookAt(0, 0.6, 0);
+    camera.position.x += (pointer.x * 0.7 - camera.position.x) * 0.04;
+    camera.position.y += (1.4 + pointer.y * 0.3 - camera.position.y) * 0.04;
+    camera.lookAt(0, state.size.width < 700 ? 1.35 : 0.95, 0);
   });
   return null;
 }
 
+/** Rectangular plinth with lit top edges and light streaks rising behind it. */
 function Platform() {
-  const ring = useRef<THREE.Mesh>(null);
-  useFrame((_, dt) => ring.current && (ring.current.rotation.z += dt * 0.15));
+  const glow = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame((s) => glow.current && (glow.current.opacity = 0.75 + Math.sin(s.clock.elapsedTime * 1.6) * 0.2));
   return (
-    <group position={[0, -1.9, 0]}>
-      <mesh receiveShadow>
-        <cylinderGeometry args={[3.2, 3.35, 0.35, 96]} />
-        <meshStandardMaterial color="#9ca2aa" metalness={1} roughness={0.28} />
+    <group position={[0, -2.75, 0]}>
+      <mesh receiveShadow castShadow>
+        <boxGeometry args={[4.6, 2.4, 2.6]} />
+        <meshStandardMaterial color="#1a1d21" metalness={0.9} roughness={0.32} />
       </mesh>
-      <mesh position={[0, 0.18, 0]} rotation-x={-Math.PI / 2}>
-        <circleGeometry args={[3.0, 96]} />
-        <meshStandardMaterial color="#e9e8e4" metalness={0.2} roughness={0.12} />
+      <mesh position={[0, 1.205, 0]} rotation-x={-Math.PI / 2} receiveShadow>
+        <planeGeometry args={[4.6, 2.6]} />
+        <meshStandardMaterial color="#2a2e33" metalness={0.6} roughness={0.18} />
       </mesh>
-      <mesh ref={ring} position={[0, 0.19, 0]} rotation-x={-Math.PI / 2}>
-        <ringGeometry args={[3.02, 3.08, 128]} />
-        <meshBasicMaterial color="#f2f0eb" toneMapped={false} />
+      {/* lit front edge */}
+      <mesh position={[0, 1.2, 1.301]}>
+        <boxGeometry args={[4.6, 0.025, 0.02]} />
+        <meshBasicMaterial ref={glow} color="#f2f0eb" transparent toneMapped={false} />
       </mesh>
+      {[-2.3, 2.3].map((x) => (
+        <mesh key={x} position={[x, 0, 1.301]}>
+          <boxGeometry args={[0.018, 2.4, 0.018]} />
+          <meshBasicMaterial color="#8d9198" toneMapped={false} />
+        </mesh>
+      ))}
+      {/* vertical light streaks */}
+      {[-3.6, -2.9, 3.1, 3.8].map((x, i) => (
+        <mesh key={i} position={[x, 3.2, -1.5 - i * 0.3]}>
+          <planeGeometry args={[0.03, 7 + i]} />
+          <meshBasicMaterial color="#f2f0eb" transparent opacity={0.22 - i * 0.03} toneMapped={false} />
+        </mesh>
+      ))}
     </group>
   );
 }
 
 function LightCone() {
   return (
-    <mesh position={[0, 2.2, 0]}>
-      <coneGeometry args={[3.2, 9, 64, 1, true]} />
+    <mesh position={[0, 2.6, 0]}>
+      <coneGeometry args={[2.6, 9, 64, 1, true]} />
       <meshBasicMaterial color="#c9ccd1" transparent opacity={0.05} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} />
     </mesh>
   );
@@ -52,7 +67,7 @@ export default function StageScene({ quality, active }: { quality: Quality; acti
       frameloop={active ? "always" : "never"}
       shadows={quality === "high"}
       dpr={[1, quality === "high" ? 1.75 : 1.25]}
-      camera={{ position: [0, 2.2, 9], fov: 34 }}
+      camera={{ position: [0, 1.4, 9], fov: 38 }}
       gl={{ antialias: true, alpha: true }}
       aria-hidden="true"
     >
@@ -67,12 +82,12 @@ export default function StageScene({ quality, active }: { quality: Quality; acti
       </Environment>
       <LightCone />
       <Float speed={1.4} rotationIntensity={0.25} floatIntensity={0.6}>
-        <group scale={0.62} position={[0, 0.5, 0]}>
+        <group scale={0.34} position={[0, -0.55, 0]}>
           <ToothModel ceramic spin />
         </group>
       </Float>
       <Platform />
-      <Sparkles count={quality === "high" ? 90 : 40} scale={[7, 5, 5]} position={[0, 0.5, 0]} size={2.4} speed={0.3} opacity={0.6} color="#f2f0eb" />
+      <Sparkles count={quality === "high" ? 70 : 30} scale={[6, 4, 4]} position={[0, 0, 0]} size={2.4} speed={0.3} opacity={0.6} color="#f2f0eb" />
       <Rig />
     </Canvas>
   );

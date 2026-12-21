@@ -1,10 +1,10 @@
 "use client";
+import { Wipe } from "@/components/ui/Wipe";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { clinic, mapsSearchUrl } from "@/content/site";
 import { reviews, reviewTopics } from "@/content/reviews";
-import { MaskText } from "@/components/ui/MaskText";
 import { btnGlass } from "@/components/ui/Magnetic";
 
 function GlowCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -47,7 +47,11 @@ export function Testimonials() {
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-end justify-between gap-10">
         <div>
           <p className="eyebrow">Chapter 09 · In their words</p>
-          <MaskText as="h2" id="reviews-title" className="mt-4 font-serif text-[clamp(52px,5.6vw,88px)] leading-none" lines={[<>Patients <i key="s" className="text-platinum">speak.</i></>]} />
+          <h2 id="reviews-title" className="mt-4 font-serif text-[clamp(52px,5.6vw,88px)] leading-none">
+            <Wipe>
+              Patients, <i className="text-platinum">in their words.</i>
+            </Wipe>
+          </h2>
         </div>
         <div className="flex items-end gap-8">
           <div className="text-right">

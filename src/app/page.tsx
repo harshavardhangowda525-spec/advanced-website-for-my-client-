@@ -12,6 +12,8 @@ import { Fitness } from "@/components/sections/Fitness";
 import { Journey } from "@/components/sections/Journey";
 import { Testimonials } from "@/components/sections/Testimonials";
 import { Appointment } from "@/components/sections/Appointment";
+import { Services } from "@/components/sections/Services";
+import { Badge } from "@/components/ui/Badge";
 
 export default function Home() {
   return (
@@ -22,6 +24,7 @@ export default function Home() {
         <Hero />
         <BrandReveal />
         <TwoWorlds />
+        <Services />
         <TreatmentCarousel />
         <ToothExplorer />
         <Doctor />
@@ -32,6 +35,7 @@ export default function Home() {
       </main>
       <Footer />
       <MobileActionBar />
+      <Badge />
     </SmoothScroll>
   );
 }
