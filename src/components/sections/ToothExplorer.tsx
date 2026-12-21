@@ -37,9 +37,9 @@ export function ToothExplorer() {
       ref={section}
       id="explore"
       aria-labelledby="explore-title"
-      className="relative grid min-h-[100svh] items-center gap-10 overflow-hidden bg-[radial-gradient(ellipse_at_35%_55%,#1a1e23_0,#08090b_60%)] px-6 py-28 md:grid-cols-[1.25fr_1fr] md:px-12"
+      className="relative grid min-h-[100svh] items-center gap-10 overflow-hidden bg-[radial-gradient(ellipse_at_35%_55%,#1a1e23_0,#08090b_60%)] px-6 py-28 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:px-12 xl:gap-16 2xl:mx-auto 2xl:max-w-[1600px]"
     >
-      <div className="relative h-[62svh] min-h-[420px] md:h-[78svh]" role="img" aria-label="Interactive 3D model of a molar. Drag to rotate.">
+      <div className="relative h-[62svh] min-h-[420px] isolate min-w-0 overflow-hidden md:h-[72svh] md:max-h-[760px]" role="img" aria-label="Interactive 3D model of a molar. Drag to rotate.">
         {webgl && near ? (
           <ToothScene quality={quality!} active={inView} spot={spot} onSpot={setSpot} exploded={exploded} xray={xray} resetKey={resetKey} zoomKey={zoomKey} />
         ) : (
@@ -64,7 +64,7 @@ export function ToothExplorer() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-6">
+      <div className="flex min-w-0 max-w-[560px] flex-col gap-6">
         <p className="eyebrow">Chapter 05 · Inside a tooth</p>
         <h2 id="explore-title" tabIndex={-1} className="font-serif text-[clamp(44px,4.4vw,68px)] leading-none">
           Understand it. <i className="text-platinum">Then treat it.</i>
